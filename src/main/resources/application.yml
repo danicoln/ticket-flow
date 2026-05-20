@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: ticketflow-api
+  profiles:
+    default: dev
+  docker:
+    compose:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+server:
+  port: ${SERVER_PORT:8081}

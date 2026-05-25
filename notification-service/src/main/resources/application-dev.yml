@@ -20,3 +20,7 @@ spring:
 logging:
   level:
     org.flywaydb: info
+
+notification:
+  processing:
+    delay-ms: ${NOTIFICATION_PROCESSING_DELAY_MS:1000}

@@ -9,6 +9,8 @@ import br.com.estudo.ticket_flow.enums.PerfilUsuario;
 import br.com.estudo.ticket_flow.enums.PrioridadeChamado;
 import br.com.estudo.ticket_flow.enums.StatusChamado;
 import br.com.estudo.ticket_flow.exception.BusinessException;
+import br.com.estudo.ticket_flow.integration.AfterCommitExecutor;
+import br.com.estudo.ticket_flow.integration.notification.NotificationIntegrationService;
 import br.com.estudo.ticket_flow.mapper.ChamadoMapper;
 import br.com.estudo.ticket_flow.repository.ChamadoRepository;
 import br.com.estudo.ticket_flow.repository.UsuarioRepository;
@@ -29,6 +31,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,15 +48,29 @@ class ChamadoServiceImplTest {
     @Mock
     private CurrentUserService currentUserService;
 
+    @Mock
+    private NotificationIntegrationService notificationIntegrationService;
+
+    @Mock
+    private AfterCommitExecutor afterCommitExecutor;
+
     private ChamadoServiceImpl chamadoService;
 
     @BeforeEach
     void setUp() {
+        lenient().doAnswer(invocation -> {
+            Runnable runnable = invocation.getArgument(0);
+            runnable.run();
+            return null;
+        }).when(afterCommitExecutor).execute(any(Runnable.class));
+
         chamadoService = new ChamadoServiceImpl(
                 chamadoRepository,
                 usuarioRepository,
                 new ChamadoMapper(),
-                currentUserService
+                currentUserService,
+                notificationIntegrationService,
+                afterCommitExecutor
         );
     }
 
@@ -85,6 +102,7 @@ class ChamadoServiceImplTest {
 
         assertEquals(StatusChamado.ABERTO, response.getStatus());
         assertEquals(1L, response.getUsuarioSolicitanteId());
+        verify(notificationIntegrationService).notificarChamadoCriado(any(Chamado.class));
     }
 
     @Test
@@ -133,6 +151,8 @@ class ChamadoServiceImplTest {
         ArgumentCaptor<Chamado> captor = ArgumentCaptor.forClass(Chamado.class);
         verify(chamadoRepository).save(captor.capture());
         assertNotNull(captor.getValue().getDataConclusao());
+        verify(notificationIntegrationService).notificarChamadoAtribuido(any(Chamado.class));
+        verify(notificationIntegrationService).notificarChamadoResolvido(any(Chamado.class));
     }
 
     @Test

@@ -21,3 +21,9 @@ spring:
 logging:
   level:
     org.flywaydb: info
+
+notification:
+  client:
+    base-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8089}
+    connect-timeout-ms: ${NOTIFICATION_SERVICE_CONNECT_TIMEOUT_MS:2000}
+    read-timeout-ms: ${NOTIFICATION_SERVICE_READ_TIMEOUT_MS:3000}

@@ -9,6 +9,8 @@ import br.com.estudo.ticket_flow.enums.PerfilUsuario;
 import br.com.estudo.ticket_flow.enums.StatusChamado;
 import br.com.estudo.ticket_flow.exception.BusinessException;
 import br.com.estudo.ticket_flow.exception.ResourceNotFoundException;
+import br.com.estudo.ticket_flow.integration.AfterCommitExecutor;
+import br.com.estudo.ticket_flow.integration.notification.NotificationIntegrationService;
 import br.com.estudo.ticket_flow.mapper.ChamadoMapper;
 import br.com.estudo.ticket_flow.repository.ChamadoRepository;
 import br.com.estudo.ticket_flow.repository.UsuarioRepository;
@@ -31,35 +33,43 @@ public class ChamadoServiceImpl implements ChamadoService {
     private final UsuarioRepository usuarioRepository;
     private final ChamadoMapper chamadoMapper;
     private final CurrentUserService currentUserService;
+    private final NotificationIntegrationService notificationIntegrationService;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     public ChamadoServiceImpl(
             ChamadoRepository chamadoRepository,
             UsuarioRepository usuarioRepository,
             ChamadoMapper chamadoMapper,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            NotificationIntegrationService notificationIntegrationService,
+            AfterCommitExecutor afterCommitExecutor
     ) {
         this.chamadoRepository = chamadoRepository;
         this.usuarioRepository = usuarioRepository;
         this.chamadoMapper = chamadoMapper;
         this.currentUserService = currentUserService;
+        this.notificationIntegrationService = notificationIntegrationService;
+        this.afterCommitExecutor = afterCommitExecutor;
     }
 
     @Override
     @Transactional
     public ChamadoResponse criar(ChamadoCreateRequest request) {
         validarSolicitanteAutenticado(request.getUsuarioSolicitanteId());
-
+        //TODO: DUVIDA: Por que nao inserimos a validacao do solicitante no metodo buscarUsuario? Me parece que meio que repetimos codigo aqui com request.getUsuarioSolicitanteId()
         Usuario usuarioSolicitante = buscarUsuario(request.getUsuarioSolicitanteId());
 
         Chamado chamado = chamadoMapper.toEntity(request);
         OffsetDateTime now = OffsetDateTime.now();
-
+        //TODO: DUVIDA: usuarioSolicitante tras todas as info do usuario como password, realmente necessario?
         chamado.setUsuarioSolicitante(usuarioSolicitante);
         chamado.setStatus(StatusChamado.ABERTO);
         chamado.setCreatedAt(now);
         chamado.setUpdatedAt(now);
 
-        return chamadoMapper.toResponse(chamadoRepository.save(chamado));
+        Chamado savedChamado = chamadoRepository.save(chamado);
+        afterCommitExecutor.execute(() -> notificationIntegrationService.notificarChamadoCriado(savedChamado));
+        return chamadoMapper.toResponse(savedChamado);
     }
 
     @Override
@@ -98,7 +108,19 @@ public class ChamadoServiceImpl implements ChamadoService {
 
         chamado.setUpdatedAt(OffsetDateTime.now());
 
-        return chamadoMapper.toResponse(chamadoRepository.save(chamado));
+        Chamado savedChamado = chamadoRepository.save(chamado);
+        afterCommitExecutor.execute(() -> dispatchNotifications(savedChamado, request));
+        return chamadoMapper.toResponse(savedChamado);
+    }
+
+    private void dispatchNotifications(Chamado chamado, ChamadoUpdateRequest request) {
+        if (request.getResponsavelId() != null) {
+            notificationIntegrationService.notificarChamadoAtribuido(chamado);
+        }
+
+        if (request.getStatus() == StatusChamado.RESOLVIDO) {
+            notificationIntegrationService.notificarChamadoResolvido(chamado);
+        }
     }
 
     private Chamado buscarChamado(Long id) {

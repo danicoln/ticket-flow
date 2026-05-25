@@ -9,6 +9,8 @@ import br.com.estudo.ticket_flow.enums.PerfilUsuario;
 import br.com.estudo.ticket_flow.enums.StatusChamado;
 import br.com.estudo.ticket_flow.exception.BusinessException;
 import br.com.estudo.ticket_flow.exception.ResourceNotFoundException;
+import br.com.estudo.ticket_flow.integration.AfterCommitExecutor;
+import br.com.estudo.ticket_flow.integration.notification.NotificationIntegrationService;
 import br.com.estudo.ticket_flow.mapper.ComentarioMapper;
 import br.com.estudo.ticket_flow.repository.ChamadoRepository;
 import br.com.estudo.ticket_flow.repository.ComentarioRepository;
@@ -31,19 +33,25 @@ public class ComentarioServiceImpl implements ComentarioService {
     private final UsuarioRepository usuarioRepository;
     private final ComentarioMapper comentarioMapper;
     private final CurrentUserService currentUserService;
+    private final NotificationIntegrationService notificationIntegrationService;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     public ComentarioServiceImpl(
             ComentarioRepository comentarioRepository,
             ChamadoRepository chamadoRepository,
             UsuarioRepository usuarioRepository,
             ComentarioMapper comentarioMapper,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            NotificationIntegrationService notificationIntegrationService,
+            AfterCommitExecutor afterCommitExecutor
     ) {
         this.comentarioRepository = comentarioRepository;
         this.chamadoRepository = chamadoRepository;
         this.usuarioRepository = usuarioRepository;
         this.comentarioMapper = comentarioMapper;
         this.currentUserService = currentUserService;
+        this.notificationIntegrationService = notificationIntegrationService;
+        this.afterCommitExecutor = afterCommitExecutor;
     }
 
     @Override
@@ -64,7 +72,9 @@ public class ComentarioServiceImpl implements ComentarioService {
         comentario.setAutor(autor);
         comentario.setCreatedAt(OffsetDateTime.now());
 
-        return comentarioMapper.toResponse(comentarioRepository.save(comentario));
+        Comentario savedComentario = comentarioRepository.save(comentario);
+        afterCommitExecutor.execute(() -> notificationIntegrationService.notificarComentarioAdicionado(savedComentario));
+        return comentarioMapper.toResponse(savedComentario);
     }
 
     @Override

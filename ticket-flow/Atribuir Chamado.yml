@@ -1,0 +1,23 @@
+info:
+  name: Atribuir Chamado
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: http://localhost:8080/chamados/1
+  body:
+    type: json
+    data: |-
+      {
+        "responsavelId": 2
+      }
+  auth:
+    type: bearer
+    token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkB0aWNrZXRmbG93LmxvY2FsIiwiaWF0IjoxNzc5Mzc0NDg4LCJleHAiOjE3NzkzNzgwODgsInBlcmZpbCI6IkFETUlOIn0.0aZJUVh4o0vapRHN8h7pEm-kTxFzaj8gHJFufbbCxD8
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

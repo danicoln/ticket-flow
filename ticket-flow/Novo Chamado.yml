@@ -10,9 +10,9 @@ http:
     type: json
     data: |-
       {
-        "titulo":"Primeiro Chamado de Teste",
-        "descricao": "Estou testando pela primeira vez e preciso verificar se vai salvar com todos os dados no banco de dados",
-        "prioridade": "MEDIA",
+        "titulo":"Terceiro Chamado de Teste",
+        "descricao": "Estou testando novamente vez e preciso verificar se vai salvar com todos os dados no banco de dados",
+        "prioridade": "BAIXA",
         "usuarioSolicitanteId": 1
       }
   auth:

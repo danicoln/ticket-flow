@@ -20,7 +20,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -130,6 +133,30 @@ class ChamadoServiceImplTest {
         ArgumentCaptor<Chamado> captor = ArgumentCaptor.forClass(Chamado.class);
         verify(chamadoRepository).save(captor.capture());
         assertNotNull(captor.getValue().getDataConclusao());
+    }
+
+    @Test
+    void adminDeveVisualizarTodosOsChamados() {
+        Usuario solicitante1 = criarUsuario(1L, PerfilUsuario.CLIENTE);
+        Usuario solicitante2 = criarUsuario(2L, PerfilUsuario.CLIENTE);
+        Chamado chamado1 = criarChamado(10L, solicitante1);
+        Chamado chamado2 = criarChamado(11L, solicitante2);
+
+        when(currentUserService.getAuthenticatedUser()).thenReturn(new TicketFlowUserDetails(
+                99L,
+                "admin@ticketflow.com",
+                "hash",
+                PerfilUsuario.ADMIN,
+                true
+        ));
+        when(chamadoRepository.findAll(any(Specification.class), any(Sort.class)))
+                .thenReturn(List.of(chamado1, chamado2));
+
+        List<ChamadoResponse> response = chamadoService.listar();
+
+        assertEquals(2, response.size());
+        assertEquals(10L, response.get(0).getId());
+        assertEquals(11L, response.get(1).getId());
     }
 
     private Usuario criarUsuario(Long id, PerfilUsuario perfil) {

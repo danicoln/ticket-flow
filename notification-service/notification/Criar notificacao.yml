@@ -1,0 +1,23 @@
+info:
+  name: Criar notificacao
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:8089/notifications
+  body:
+    type: json
+    data: |-
+      {
+        "recipient": "email@email.com",
+        "subject": "Primeira Notifica",
+        "message": "Esta eh uma primeira notificacao"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

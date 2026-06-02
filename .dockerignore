@@ -1,0 +1,9 @@
+target/
+notification-service/target/
+.git/
+.idea/
+.mvn/
+*.log
+*.tmp
+.tmp-test-output.txt
+.spring-debug.log

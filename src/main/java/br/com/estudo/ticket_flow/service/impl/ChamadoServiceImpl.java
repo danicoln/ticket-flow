@@ -56,12 +56,10 @@ public class ChamadoServiceImpl implements ChamadoService {
     @Transactional
     public ChamadoResponse criar(ChamadoCreateRequest request) {
         validarSolicitanteAutenticado(request.getUsuarioSolicitanteId());
-        //TODO: DUVIDA: Por que nao inserimos a validacao do solicitante no metodo buscarUsuario? Me parece que meio que repetimos codigo aqui com request.getUsuarioSolicitanteId()
         Usuario usuarioSolicitante = buscarUsuario(request.getUsuarioSolicitanteId());
 
         Chamado chamado = chamadoMapper.toEntity(request);
         OffsetDateTime now = OffsetDateTime.now();
-        //TODO: DUVIDA: usuarioSolicitante tras todas as info do usuario como password, realmente necessario?
         chamado.setUsuarioSolicitante(usuarioSolicitante);
         chamado.setStatus(StatusChamado.ABERTO);
         chamado.setCreatedAt(now);

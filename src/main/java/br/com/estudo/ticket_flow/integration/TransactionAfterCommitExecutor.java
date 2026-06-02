@@ -8,7 +8,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class TransactionAfterCommitExecutor implements AfterCommitExecutor {
 
     @Override
-    public void execute(Runnable action) { //TODO: DUVIDA: o que esse cara faz?
+    public void execute(Runnable action) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override

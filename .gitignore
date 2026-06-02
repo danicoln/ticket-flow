@@ -36,3 +36,4 @@ build/
 
 ### Others ###
 .spring-debug.log
+.local-api-client/
